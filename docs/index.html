@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src https://api.anthropic.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
+    />
+    <meta
+      name="description"
+      content="Extrae datos estructurados de recibos, facturas y comprobantes en PDF o imagen con la API de Claude directamente desde el navegador, con citas de página y validación local."
+    />
+    <title>Extractor de documentos</title>
+    <link rel="stylesheet" href="./estilos.css" />
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body>
+    <header class="encabezado">
+      <div class="contenedor encabezado-interno">
+        <div class="marca">
+          <span class="badge badge-neutro" data-i18n="badgeSoloNavegador">
+            100 % en el navegador · Sin servidor intermedio
+          </span>
+          <h1 data-i18n="tituloPagina">Extractor de documentos</h1>
+          <p class="subtitulo" data-i18n="subtituloHero">
+            Convierte recibos, facturas y comprobantes en PDF o imagen en datos
+            estructurados usando la API de Claude, directamente desde tu
+            navegador.
+          </p>
+          <p class="enlace-complemento">
+            <a
+              href="https://github.com/Gaap72/lector-cfdi"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="enlaceLectorCfdiTexto"
+            >
+              ¿Facturas en XML (CFDI)? Prueba lector-cfdi
+            </a>
+          </p>
+        </div>
+        <div class="acciones-encabezado">
+          <button
+            type="button"
+            id="btn-idioma"
+            class="btn btn-secundario"
+            aria-label="Cambiar idioma a inglés"
+          >
+            English
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="contenedor principal">
+      <!-- Explicación de los dos modos automáticos -->
+      <section class="panel" aria-labelledby="titulo-modos">
+        <h2 id="titulo-modos" data-i18n="seccionModosTitulo">
+          Dos modos automáticos según el archivo
+        </h2>
+        <div class="grid-dos">
+          <article class="tarjeta-modo tarjeta-modo-citas">
+            <h3 data-i18n="modoPdfTitulo">PDF → Modo con citas</h3>
+            <p data-i18n="modoPdfDesc">
+              Usa el método de una línea por campo con citations activado. Cada
+              dato muestra el fragmento citado y su página.
+            </p>
+          </article>
+          <article class="tarjeta-modo tarjeta-modo-json">
+            <h3 data-i18n="modoImagenTitulo">Imagen → Modo JSON estructurado</h3>
+            <p data-i18n="modoImagenDesc">
+              Usa output_config.format (json_schema) e incluye la lista de
+              conceptos en recibos y facturas. Las imágenes no admiten citas.
+            </p>
+          </article>
+        </div>
+        <p class="nota-tecnica" data-i18n="notaTecnicaModos">
+          La API de Anthropic no permite combinar citas y salidas JSON
+          estructuradas en la misma petición, y las imágenes no admiten citas.
+          La aplicación elige el modo adecuado automáticamente.
+        </p>
+      </section>
+
+      <!-- Modo demo sin clave API -->
+      <section class="panel" aria-labelledby="titulo-demo">
+        <h2 id="titulo-demo" data-i18n="seccionDemoTitulo">
+          Modo demo sin clave API
+        </h2>
+        <p class="desc-seccion" data-i18n="seccionDemoDesc">
+          Explora tres documentos ficticios con resultados grabados a mano en el
+          mismo formato que produce el extractor.
+        </p>
+        <div id="lista-demos" class="grid-tres" role="group" aria-labelledby="titulo-demo"></div>
+        <div id="vista-documento-demo" class="demo-doc-envoltorio"></div>
+      </section>
+
+      <!-- Extractor real (sin <form> para evitar guardado de clave por el navegador) -->
+      <section class="panel" aria-labelledby="titulo-extractor">
+        <h2 id="titulo-extractor" data-i18n="seccionExtractorTitulo">
+          Extraer un documento propio
+        </h2>
+
+        <!-- Clave API fuera de cualquier <form> -->
+        <div class="bloque-campo">
+          <div class="etiqueta-fila">
+            <label for="input-clave-api" data-i18n="claveApiEtiqueta">
+              Clave API de Anthropic (solo en memoria)
+            </label>
+            <span id="estado-clave-api" class="estado-clave">Sin clave cargada</span>
+          </div>
+          <div class="fila-clave">
+            <input
+              id="input-clave-api"
+              name="clave-api-temporal"
+              type="password"
+              class="input-texto"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              data-lpignore="true"
+              data-1p-ignore="true"
+              data-bwignore="true"
+              placeholder="sk-ant-..."
+            />
+            <button
+              type="button"
+              id="btn-mostrar-clave"
+              class="btn btn-secundario"
+              aria-pressed="false"
+              data-i18n="claveApiMostrar"
+            >
+              Mostrar
+            </button>
+            <button
+              type="button"
+              id="btn-limpiar-clave"
+              class="btn btn-secundario"
+              data-i18n="claveApiLimpiar"
+              disabled
+            >
+              Borrar
+            </button>
+          </div>
+        </div>
+
+        <aside class="aviso-privacidad" aria-labelledby="titulo-privacidad">
+          <h3 id="titulo-privacidad" data-i18n="privacidadTitulo">
+            Privacidad de tus documentos y tu clave
+          </h3>
+          <p data-i18n="privacidadTexto">
+            Tu clave nunca se guarda en localStorage, sessionStorage, cookies ni
+            en la URL. El archivo se envía directamente desde tu navegador a
+            api.anthropic.com y a ningún otro servidor (reforzado con
+            Content-Security-Policy).
+          </p>
+          <p class="aviso-destacado" data-i18n="privacidadLimiteGasto">
+            Recomendación: crea una clave específica con límite de gasto mensual
+            bajo en la consola de Anthropic.
+          </p>
+        </aside>
+
+        <div class="grid-dos bloque-config">
+          <!-- Modelo -->
+          <div class="bloque-campo">
+            <label for="select-modelo" data-i18n="modeloEtiqueta">
+              Modelo de Claude
+            </label>
+            <select id="select-modelo" class="input-texto"></select>
+          </div>
+
+          <!-- Plantilla -->
+          <fieldset class="fieldset-plantilla">
+            <legend data-i18n="plantillaEtiqueta">Plantilla de campos</legend>
+            <div class="grupo-radios">
+              <label class="opcion-radio">
+                <input type="radio" name="plantilla" value="recibo" />
+                <span data-i18n="plantillaRecibo">Recibo o ticket</span>
+              </label>
+              <label class="opcion-radio">
+                <input type="radio" name="plantilla" value="factura" checked />
+                <span data-i18n="plantillaFactura">Factura</span>
+              </label>
+              <label class="opcion-radio">
+                <input type="radio" name="plantilla" value="personalizada" />
+                <span data-i18n="plantillaPersonalizada">Personalizada</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div id="contenedor-campos-personalizados" class="bloque-campo" hidden>
+          <label
+            for="input-campos-personalizados"
+            data-i18n="camposPersonalizadosEtiqueta"
+          >
+            Campos a extraer (separados por coma o salto de línea)
+          </label>
+          <textarea
+            id="input-campos-personalizados"
+            class="input-texto input-textarea"
+            rows="3"
+          ></textarea>
+          <p class="texto-ayuda" data-i18n="camposPersonalizadosAyuda">
+            Usa nombres claros. Si incluyes palabras como fecha, rfc, subtotal o
+            total se validarán automáticamente.
+          </p>
+        </div>
+
+        <!-- Zona de subida de archivo -->
+        <div class="bloque-campo">
+          <span class="etiqueta-bloque" id="etiqueta-subida" data-i18n="zonaSubidaEtiqueta">
+            Documento (PDF o imagen)
+          </span>
+          <div
+            id="zona-subida"
+            class="zona-subida"
+            aria-labelledby="etiqueta-subida"
+          >
+            <p class="zona-instruccion" data-i18n="zonaSubidaInstruccion">
+              Arrastra un PDF o una foto aquí, o elige un archivo
+            </p>
+            <input
+              id="input-archivo"
+              type="file"
+              class="sr-only"
+              tabindex="-1"
+              accept="application/pdf,image/jpeg,image/png,image/gif,image/webp,.pdf,.jpg,.jpeg,.png,.gif,.webp"
+            />
+            <button
+              type="button"
+              id="btn-elegir-archivo"
+              class="btn btn-secundario btn-subir"
+              data-i18n="zonaSubidaBoton"
+            >
+              Elegir archivo
+            </button>
+            <p class="zona-formatos" data-i18n="zonaSubidaFormatos">
+              PDF sin contraseña (hasta 23 MB y 100 páginas) · JPG, PNG, GIF o
+              WebP (hasta 10 MB y 8000×8000 px)
+            </p>
+          </div>
+          <div id="vista-previa-archivo" class="preview-archivo" hidden></div>
+        </div>
+
+        <div
+          id="alerta-error"
+          class="banner banner-error"
+          role="alert"
+          hidden
+        ></div>
+
+        <div class="barra-ejecutar">
+          <button
+            type="button"
+            id="btn-extraer"
+            class="btn btn-primario"
+            data-i18n="botonExtraer"
+            disabled
+          >
+            Extraer datos con Claude
+          </button>
+        </div>
+      </section>
+
+      <!-- Resultados -->
+      <section
+        id="seccion-resultados"
+        class="panel"
+        aria-labelledby="titulo-resultados"
+      >
+        <div class="encabezado-resultados">
+          <h2 id="titulo-resultados" data-i18n="seccionResultadosTitulo">
+            Resultados extraídos
+          </h2>
+          <div id="acciones-exportacion" class="acciones-exportacion" hidden>
+            <button
+              type="button"
+              id="btn-exportar-json"
+              class="btn btn-secundario btn-chico"
+              data-i18n="botonExportarJson"
+            >
+              Descargar JSON
+            </button>
+            <button
+              type="button"
+              id="btn-exportar-csv"
+              class="btn btn-secundario btn-chico"
+              data-i18n="botonExportarCsv"
+            >
+              Descargar CSV
+            </button>
+            <button
+              type="button"
+              id="btn-copiar"
+              class="btn btn-secundario btn-chico"
+              data-i18n="botonCopiar"
+            >
+              Copiar texto
+            </button>
+          </div>
+        </div>
+        <p
+          id="anuncio-resultados"
+          class="sr-only"
+          aria-live="polite"
+          aria-atomic="true"
+        ></p>
+        <div
+          id="aviso-exportacion"
+          class="banner banner-alerta"
+          role="status"
+          hidden
+        ></div>
+        <div id="contenedor-resultados"></div>
+      </section>
+    </main>
+
+    <footer class="pie">
+      <div class="contenedor pie-interno">
+        <p data-i18n="pieNota">
+          Proyecto de código abierto bajo licencia MIT · Sin telemetría ni
+          almacenamiento de datos.
+        </p>
+        <p>
+          <a
+            href="https://github.com/Gaap72/extractor-documentos"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub · Gaap72/extractor-documentos
+          </a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
