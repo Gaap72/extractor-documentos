@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+// SPDX-License-Identifier: MIT
+// https://github.com/Gaap72/extractor-documentos · gaap72-fp-c2be3ec6cb
 export const CAMPOS_RECIBO = [
     {
         clave: "comercio",

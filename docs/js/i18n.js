@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+// SPDX-License-Identifier: MIT
+// https://github.com/Gaap72/extractor-documentos · gaap72-fp-c2be3ec6cb
 const ES = {
     tituloPagina: "Extractor de documentos",
     subtituloHero: "Convierte recibos, facturas y comprobantes en PDF o imagen en datos estructurados usando la API de Claude, directamente desde tu navegador.",

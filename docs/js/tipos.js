@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+// SPDX-License-Identifier: MIT
+// https://github.com/Gaap72/extractor-documentos · gaap72-fp-c2be3ec6cb
 export const URL_API_ANTHROPIC = "https://api.anthropic.com/v1/messages";
 export const VERSION_API_ANTHROPIC = "2026-10-21";
 export const MAX_BYTES_IMAGEN = 10 * 1024 * 1024; // 10 MB

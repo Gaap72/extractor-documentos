@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Genaro Aurelio Antonio Pacheco (Gaap72)
+// SPDX-License-Identifier: MIT
+// https://github.com/Gaap72/extractor-documentos · gaap72-fp-c2be3ec6cb
 import { CAMPOS_FACTURA, CAMPOS_RECIBO } from "./plantillas.js";
 import { validarExtraccion } from "./validacion.js";
 const RESULTADO_CAFETERIA = validarExtraccion({
